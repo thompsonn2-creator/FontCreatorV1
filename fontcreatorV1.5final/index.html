@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>DIY Font Creator V1.5</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    :root{
+      --bg:#f6f7fb; --panel:#ffffff; --muted:#6b7280; --accent:#2563eb;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial; background:linear-gradient(180deg,var(--bg),#eef2ff); color:#111827}
+    .container{max-width:1100px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px}
+    h1{font-size:20px;margin:0}
+    .app{display:grid;grid-template-columns:420px 1fr;gap:18px;margin-top:18px}
+    .card{background:var(--panel);border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+
+    /* Canvas area */
+    .canvas-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+    #drawCanvas{border-radius:8px;border:1px solid #e5e7eb;background:white;touch-action:none}
+    .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    select,input[type=text]{padding:8px;border-radius:8px;border:1px solid #e5e7eb}
+    button{background:var(--accent);color:white;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+    button.ghost{background:transparent;color:var(--muted);border:1px solid #e5e7eb}
+    .small{padding:6px 8px;font-size:13px}
+
+    /* Right panel */
+    .right{display:flex;flex-direction:column;gap:12px}
+    .toolbar{display:flex;gap:8px;align-items:center}
+    #output{display:flex;flex-wrap:wrap;align-items:center;min-height:120px;padding:10px;border-radius:8px;border:1px dashed #e5e7eb;background:linear-gradient(180deg,#fff,#fbfdff)}
+    .preview{display:flex;gap:6px;align-items:center}
+
+    .label{font-size:12px;color:var(--muted)}
+    .settings{display:flex;gap:8px;align-items:center}
+
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+
+    /* Responsive */
+    @media (max-width:900px){.app{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M3 12a9 9 0 1018 0 9 9 0 10-18 0z" fill="#eef2ff"></path><path d="M8 12h8M12 8v8" stroke="#2563eb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <div>
+        <h1>DIY Font Creator</h1>
+        <div class="label">Draw each letter, save it, and type with your handmade font. Changes persist locally.</div>
+      </div>
+    </header>
+
+    <div class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="drawCanvas" width="360" height="360"></canvas>
+
+          <div class="controls" style="width:100%;justify-content:space-between;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <label class="label">Letter</label>
+              <input id="letterInput" type="text" maxlength="2" style="width:48px;text-align:center;font-size:20px" placeholder="A" title="Type any character">
+
+              <label class="label">Brush</label>
+              <input id="brushSize" type="range" min="1" max="40" value="6" style="width:100px">
+
+              <input id="colorPicker" type="color" value="#000000" title="Brush color">
+
+              <button id="eraserToggle" class="ghost small">Eraser</button>
+
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button id="undoBtn" class="ghost small">Undo</button>
+              <button id="clearCanvas" class="ghost small">Clear</button>
+              <button id="saveLetter">Save</button>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:10px;">
+            <div class="label">Preview</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button id="downloadPNG" class="small">Download PNG</button>
+              <button id="loadDefault" class="ghost small">Load Saved</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div class="label">Type with your font</div>
+              <input id="wordInput" type="text" placeholder="Type here" style="width:320px;margin-top:8px;padding:10px;border-radius:8px;border:1px solid #e5e7eb">
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
+              <div class="settings">
+                <label class="label">Size</label>
+                <input id="renderScale" type="range" min="20" max="120" value="48" style="width:120px">
+                <label class="label">Spacing</label>
+                <input id="letterSpacing" type="range" min="-10" max="30" value="2" style="width:120px">
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button id="renderWord">Render an Output</button>
+                <button id="clearOutput" class="ghost small">Clear Output</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="output" style="margin-top:12px"></div>
+
+          <div style="display:flex;gap:8px;margin-top:12px;align-items:center;">
+            <label class="label">Image effects:</label>
+            <select id="filterSelect">
+              <option value="none">None</option>
+              <option value="grayscale(100%)">Grayscale</option>
+              <option value="invert(100%)">Invert</option>
+              <option value="contrast(140%)">HC</option>
+              <option value="blur(2px)">Blur</option>
+            </select>
+            <label class="label">Fit</label>
+            <input id="fitMode" type="checkbox" checked title="Keep letter in box">
+          </div>
+
+        </div>
+
+        <div class="card">
+          <div class="label">Current LocalLetters</div>
+          <div id="savedList" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <footer class="label">Tip: Use touch or mouse. Use the eraser to remove strokes. Saved letters persist in your browser.</footer>
+  </div>
+
+ 
+  <script src="https://cdn.jsdelivr.net/npm/opentype.js@latest/dist/opentype.min.js"></script>
+  <script src="game.js"></script>
+  <script>
+ // Define a potrace instance so that the TTF file can be exported
+
+const potrace = new Potrace();
+potrace.setParameter({
+    turnpolicy: Potrace.TURNPOLICY_MAJORITY,
+    turdsize: 100,
+    optcurve: false,
+    alphamax: 1
+});
+
+// Function to convert canvas letter to SVG path
+async function canvasToSVGPath(canvas) {
+    return new Promise((resolve, reject) => {
+        const ctx = canvas.getContext("2d");
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+        potrace.loadImageFromImageData(imageData);
+        potrace.process(() => {
+            // Get the SVG path string
+            const svg = potrace.getSVG(1); // 1 = scale
+            // Extract <path d="..."/> from the SVG
+            const match = svg.match(/<path d="([^"]+)"/);
+            if (match) resolve(match[1]);
+            else reject("Failed to extract SVG path.");
+        });
+    });
+}
+
+// Function to convert SVG path to opentype.Path
+function svgPathToOpenTypePath(svgPath, scale = 1) {
+    const path = new opentype.Path();
+    const commands = parseSVG(svgPath);
+
+    commands.forEach(cmd => {
+        switch (cmd.type) {
+            case 'M':
+                path.moveTo(cmd.x * scale, cmd.y * scale);
+                break;
+            case 'L':
+                path.lineTo(cmd.x * scale, cmd.y * scale);
+                break;
+            case 'C':
+                path.curveTo(cmd.x1 * scale, cmd.y1 * scale, cmd.x2 * scale, cmd.y2 * scale, cmd.x * scale, cmd.y * scale);
+                break;
+            case 'Q':
+                path.quadTo(cmd.x1 * scale, cmd.y1 * scale, cmd.x * scale, cmd.y * scale);
+                break;
+            case 'Z':
+                path.close();
+                break;
+        }
+    });
+    return path;
+}
+
+    const font = new opentype.Font({
+        familyName: "Imaginariast",
+        styleName: "Regular",
+        unitsPerEm: 1000,
+        ascender: 800,
+        descender: -200,
+        glyphs: [glyph]
+    });
+
+
+  </script>
+</body>
+</html>
